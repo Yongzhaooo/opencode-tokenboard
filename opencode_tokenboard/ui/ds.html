@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>DEEPSEEK · opencode</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --card-2: #1c232c;
+    --border: #30363d;
+    --text: #c9d1d9;
+    --muted: #8b949e;
+    --accent: #4D6BFE;
+    --green: #3fb950;
+    --amber: #d29922;
+    --red: #f85149;
+    --pro: #4D6BFE;
+    --flash: #d29922;
+    --free: #3fb950;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: rgba(13,17,23,0.85);
+    color: var(--text);
+    font-family: "Cascadia Code","Consolas","Microsoft YaHei",monospace;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  body {
+    padding: 14px 16px;
+    max-width: 420px;
+    margin: 0 auto;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+  }
+  .header h1 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 0.5px;
+  }
+  .header .updated {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .balance {
+    text-align: right;
+  }
+  .balance .label {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+  .balance .val {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--green);
+    line-height: 1.1;
+  }
+  .balance .cur {
+    font-size: 10px;
+    color: var(--muted);
+    margin-left: 2px;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+  }
+  .card .k {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .card .v {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    margin-top: 2px;
+  }
+  .card .v.accent { color: var(--accent); }
+  .card .v.green { color: var(--green); }
+  .section-title {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin: 14px 0 6px 0;
+    border-left: 2px solid var(--accent);
+    padding-left: 6px;
+  }
+  .model-chips {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .chip {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 4px;
+    padding: 6px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+  }
+  .chip.pro    { border-left-color: var(--pro); }
+  .chip.flash  { border-left-color: var(--flash); }
+  .chip.free   { border-left-color: var(--free); }
+  .chip .model { font-weight: 600; color: var(--text); }
+  .chip .meta  { color: var(--muted); font-size: 10px; }
+  .chip .cost  { color: var(--green); font-weight: 600; }
+  .sessions {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .session-row {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 7px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .session-row:nth-child(odd) { background: var(--card-2); }
+  .sr-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .agent-badge {
+    background: rgba(77,107,254,0.15);
+    color: var(--accent);
+    border: 1px solid rgba(77,107,254,0.3);
+    border-radius: 3px;
+    padding: 1px 6px;
+    font-size: 10px;
+    font-weight: 600;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sr-cost {
+    color: var(--green);
+    font-weight: 600;
+    font-size: 11px;
+  }
+  .sr-bot {
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 10px;
+  }
+  .sr-bot .model { color: var(--amber); }
+  .sr-bot .hit   { color: var(--green); }
+  .footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 10px;
+    margin-top: 14px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+  }
+  .loading { text-align: center; color: var(--muted); padding: 20px; }
+  .err { color: var(--red); text-align: center; padding: 12px; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>DEEPSEEK · opencode</h1>
+      <div class="updated" id="updated">--/-- --:--:--</div>
+    </div>
+    <div class="balance">
+      <div class="label">Balance</div>
+      <div><span class="val" id="balance">--</span><span class="cur">CNY</span></div>
+    </div>
+  </div>
+
+  <div id="root"><div class="loading">Loading /api/ds ...</div></div>
+
+  <div class="footer">auto-refresh · 60s</div>
+
+<script>
+const fmt = n => (n==null) ? '--' : (typeof n==='number' ? n.toLocaleString('en-US',{maximumFractionDigits:0}) : n);
+const fmtMoney = n => (n==null) ? '--' : Number(n).toFixed(2);
+const fmtPct   = n => (n==null) ? '--' : Number(n).toFixed(1)+'%';
+
+function modelClass(m) {
+  if (!m) return '';
+  if (m.includes('free')) return 'free';
+  if (m.includes('flash')) return 'flash';
+  if (m.includes('pro')) return 'pro';
+  return '';
+}
+
+function render(d) {
+  document.getElementById('updated').textContent = d.updated || '--';
+  document.getElementById('balance').textContent = fmtMoney(d.balance);
+
+  const t = d.totals || {};
+  const cards = `
+    <div class="cards">
+      <div class="card"><div class="k">Sessions</div><div class="v accent">${fmt(t.sessions)}</div></div>
+      <div class="card"><div class="k">Tokens In</div><div class="v">${fmt(t.tokens_in)}</div></div>
+      <div class="card"><div class="k">Cache Hit</div><div class="v green">${fmtPct(t.hit_rate)}</div></div>
+      <div class="card"><div class="k">Total Cost</div><div class="v green">¥${fmtMoney(t.cost)}</div></div>
+    </div>`;
+
+  const models = (d.models || []).map(m => `
+    <div class="chip ${modelClass(m.model)}">
+      <div>
+        <div class="model">${m.model}</div>
+        <div class="meta">${m.sessions} sess · in ${fmt(m.tokens_in)} · hit ${fmtPct(m.hit_rate)}</div>
+      </div>
+      <div class="cost">¥${fmtMoney(m.cost)}</div>
+    </div>`).join('');
+
+  const sess = (d.sessions || []).map(s => `
+    <div class="session-row">
+      <div class="sr-top">
+        <div class="agent-badge" title="${s.agent||''}">${s.agent||'(unknown)'}</div>
+        <div class="sr-cost">¥${fmtMoney(s.cost)}</div>
+      </div>
+      <div class="sr-bot">
+        <span class="model">${s.model||'?'}</span>
+        <span>in ${fmt(s.tokens_in)} · out ${fmt(s.tokens_out)}</span>
+        <span class="hit">${fmtPct(s.hit_rate)}</span>
+      </div>
+    </div>`).join('');
+
+  document.getElementById('root').innerHTML = `
+    ${cards}
+    <div class="section-title">Models</div>
+    <div class="model-chips">${models || '<div class="loading">no model data</div>'}</div>
+    <div class="section-title">Sessions</div>
+    <div class="sessions">${sess || '<div class="loading">no sessions</div>'}</div>
+  `;
+}
+
+async function load() {
+  try {
+    const r = await fetch('/api/ds', {cache:'no-store'});
+    if (!r.ok) throw new Error('HTTP '+r.status);
+    const d = await r.json();
+    render(d);
+  } catch (e) {
+    document.getElementById('root').innerHTML = '<div class="err">fetch failed: '+e.message+'</div>';
+  }
+}
+
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>
