@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>opencode Token Board</title>
+<style>
+:root {
+  --bg: #0d1117; --card: #161b22; --border: #30363d;
+  --text: #c9d1d9; --muted: #8b949e; --accent: #4D6BFE;
+  --green: #3fb950; --yellow: #d29922; --red: #f85149;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font: 13px/1.5 "Cascadia Code","Consolas","Microsoft YaHei",monospace;
+  background: var(--bg); color: var(--text); padding: 20px 24px;
+}
+.wrap { max-width: 960px; margin: 0 auto; }
+
+/* Header */
+.hdr { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+.hdr h1 {
+  font-size: 18px; font-weight: 600; letter-spacing: 0.5px;
+  color: var(--text);
+}
+.hdr h1 .sigil { color: var(--accent); margin-right: 6px; }
+.hdr .updated { color: var(--muted); font-size: 12px; }
+.hdr .spacer { flex: 1; }
+.hdr .btn {
+  background: transparent; border: 1px solid var(--border); color: var(--text);
+  padding: 4px 12px; font: inherit; cursor: pointer; border-radius: 4px;
+}
+.hdr .btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Range chips */
+.chips { display: flex; gap: 6px; margin-bottom: 18px; }
+.chip {
+  border: 1px solid var(--border); color: var(--muted);
+  padding: 3px 12px; font-size: 12px; border-radius: 12px;
+  text-decoration: none; cursor: pointer;
+}
+.chip.active { border-color: var(--accent); color: var(--accent); background: rgba(77,107,254,0.08); }
+.chip:hover { color: var(--text); }
+
+/* Provider cards row */
+.providers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 22px; }
+.pcard {
+  background: var(--card); border: 1px solid var(--border); border-radius: 6px;
+  padding: 14px 16px; display: flex; flex-direction: column;
+}
+.pcard .ptop { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.pcard .pname { font-size: 14px; font-weight: 600; color: var(--text); }
+.pcard .pbadge {
+  font-size: 10px; padding: 1px 7px; border-radius: 8px;
+  background: rgba(77,107,254,0.15); color: var(--accent); border: 1px solid var(--accent);
+}
+.pcard .pbadge.gh { background: rgba(63,185,80,0.10); color: var(--green); border-color: var(--green); }
+.pcard .pbadge.oa { background: rgba(210,153,34,0.10); color: var(--yellow); border-color: var(--yellow); }
+.pcard .pstats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin-bottom: 10px; }
+.pcard .stat { display: flex; flex-direction: column; }
+.pcard .stat .lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.pcard .stat .val { font-size: 14px; color: var(--text); font-weight: 500; }
+.pcard .stat .val.acc { color: var(--accent); }
+.pcard .stat .val.grn { color: var(--green); }
+.pcard .stat .val.yel { color: var(--yellow); }
+.pcard .plink {
+  margin-top: auto; font-size: 11px; color: var(--muted); text-decoration: none;
+  border-top: 1px dashed var(--border); padding-top: 8px;
+}
+.pcard .plink:hover { color: var(--accent); }
+.pcard .plink::before { content: "→ "; }
+
+/* Section title */
+.sect-title {
+  font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px;
+  color: var(--muted); margin: 14px 0 8px; display: flex; align-items: baseline; gap: 8px;
+}
+.sect-title::before { content: "▸"; color: var(--accent); }
+
+/* Tables */
+table {
+  width: 100%; border-collapse: collapse; background: var(--card);
+  border: 1px solid var(--border); border-radius: 6px; overflow: hidden;
+  margin-bottom: 18px; font-size: 12px;
+}
+th, td {
+  padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--border);
+}
+th {
+  background: #1c2128; color: var(--muted); font-weight: 500;
+  text-transform: uppercase; font-size: 10px; letter-spacing: 0.5px;
+}
+tr:last-child td { border-bottom: none; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.empty { color: var(--border); text-align: center; }
+td .cell-sess { color: var(--text); }
+td .cell-cost { color: var(--yellow); font-size: 11px; }
+td .cell-tok { color: var(--muted); font-size: 11px; }
+tr.totals { background: rgba(77,107,254,0.05); font-weight: 600; }
+tr.totals td { color: var(--accent); border-top: 1px solid var(--accent); }
+.agent-name { color: var(--text); font-weight: 500; }
+.model-prov { color: var(--accent); font-size: 11px; }
+.hit-high { color: var(--green); }
+.hit-mid  { color: var(--yellow); }
+.hit-low  { color: var(--red); }
+
+.footer { color: var(--muted); font-size: 11px; margin-top: 16px; text-align: center; }
+.footer .dot { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hdr">
+  <h1><span class="sigil">◆</span>opencode Token Board</h1>
+  <span class="updated" id="updated">loading…</span>
+  <div class="spacer"></div>
+  <button class="btn" onclick="loadBoard()">↻ refresh</button>
+</div>
+
+<div class="chips" id="chips">
+  <a class="chip" data-range="today">today</a>
+  <a class="chip" data-range="7d">7d</a>
+  <a class="chip" data-range="30d">30d</a>
+  <a class="chip" data-range="all">all</a>
+</div>
+
+<div class="providers" id="providers">
+  <!-- provider cards injected here -->
+</div>
+
+<div class="sect-title">Agent × Provider Matrix</div>
+<table id="agentMatrix">
+  <thead><tr><th>Agent</th></tr></thead>
+  <tbody></tbody>
+</table>
+
+<div class="sect-title">Model Breakdown</div>
+<table id="modelTable">
+  <thead>
+    <tr>
+      <th>Provider</th><th>Model</th>
+      <th class="num">Sessions</th><th class="num">Cost</th>
+      <th class="num">Tokens In</th><th class="num">Tokens Out</th>
+      <th class="num">Hit %</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<div class="footer">
+  <span class="dot">●</span> auto-refresh 60s &nbsp;·&nbsp;
+  <span class="dot">●</span> opencode-tokenboard
+</div>
+
+</div>
+
+<script>
+const PROVIDER_META = {
+  "deepseek": {
+    name: "DeepSeek",
+    badge: null,
+    badgeCls: "",
+    link: "https://platform.deepseek.com/usage",
+    linkText: "platform.deepseek.com"
+  },
+  "github-copilot": {
+    name: "GitHub Copilot",
+    badge: "Enterprise",
+    badgeCls: "gh",
+    link: "https://github.com/settings/copilot",
+    linkText: "github.com/settings/copilot"
+  },
+  "openai": {
+    name: "OpenAI",
+    badge: "ChatGPT Plus",
+    badgeCls: "oa",
+    link: "https://platform.openai.com/usage",
+    linkText: "platform.openai.com/usage"
+  }
+};
+
+function getRange() {
+  const u = new URL(window.location.href);
+  return u.searchParams.get("range") || "all";
+}
+function setRange(r) {
+  const u = new URL(window.location.href);
+  u.searchParams.set("range", r);
+  window.location.href = u.toString();
+}
+
+function fmtNum(n) {
+  if (n === null || n === undefined) return "–";
+  if (n >= 1e9) return (n/1e9).toFixed(2) + "B";
+  if (n >= 1e6) return (n/1e6).toFixed(2) + "M";
+  if (n >= 1e3) return (n/1e3).toFixed(1) + "k";
+  return String(n);
+}
+function fmtCost(c) {
+  if (c === null || c === undefined) return "–";
+  if (c === 0) return "$0.00";
+  if (c < 0.01) return "<$0.01";
+  return "$" + c.toFixed(2);
+}
+function hitClass(h) {
+  if (h >= 80) return "hit-high";
+  if (h >= 50) return "hit-mid";
+  return "hit-low";
+}
+
+function renderChips(active) {
+  document.querySelectorAll(".chip").forEach(el => {
+    if (el.dataset.range === active) el.classList.add("active");
+    el.onclick = () => setRange(el.dataset.range);
+  });
+}
+
+async function fetchBalance() {
+  try {
+    const r = await fetch("/api/ds");
+    if (!r.ok) return null;
+    const j = await r.json();
+    return j.balance ?? j.total_balance ?? null;
+  } catch (e) { return null; }
+}
+
+function renderProviders(providers, balance) {
+  const order = ["deepseek", "github-copilot", "openai"];
+  const byId = Object.fromEntries(providers.map(p => [p.id, p]));
+  const root = document.getElementById("providers");
+  root.innerHTML = "";
+
+  order.forEach(id => {
+    const p = byId[id] || { id, sessions: 0, cost: 0, tokens_total: 0, cache_read: 0, hit_rate: 0 };
+    const meta = PROVIDER_META[id];
+    const card = document.createElement("div");
+    card.className = "pcard";
+
+    const balanceStat = id === "deepseek"
+      ? `<div class="stat"><span class="lbl">Balance</span><span class="val acc">${balance !== null ? "$"+Number(balance).toFixed(2) : "N/A"}</span></div>`
+      : `<div class="stat"><span class="lbl">Cost</span><span class="val ${p.cost === 0 ? "grn" : "yel"}">${fmtCost(p.cost)}${p.cost === 0 ? " (incl.)" : ""}</span></div>`;
+
+    const secondaryStat = id === "deepseek"
+      ? `<div class="stat"><span class="lbl">Cost</span><span class="val yel">${fmtCost(p.cost)}</span></div>`
+      : `<div class="stat"><span class="lbl">Tokens Out</span><span class="val">${fmtNum(p.tokens_out)}</span></div>`;
+
+    card.innerHTML = `
+      <div class="ptop">
+        <span class="pname">${meta.name}</span>
+        ${meta.badge ? `<span class="pbadge ${meta.badgeCls}">${meta.badge}</span>` : ""}
+      </div>
+      <div class="pstats">
+        <div class="stat"><span class="lbl">Sessions</span><span class="val">${p.sessions}</span></div>
+        ${balanceStat}
+        <div class="stat"><span class="lbl">Tokens In</span><span class="val">${fmtNum(p.tokens_in)}</span></div>
+        ${secondaryStat}
+        <div class="stat"><span class="lbl">Cache Read</span><span class="val">${fmtNum(p.cache_read)}</span></div>
+        <div class="stat"><span class="lbl">Hit Rate</span><span class="val ${hitClass(p.hit_rate)}">${(p.hit_rate || 0).toFixed(1)}%</span></div>
+      </div>
+      <a class="plink" href="${meta.link}" target="_blank">${meta.linkText}</a>
+    `;
+    root.appendChild(card);
+  });
+}
+
+function renderAgentMatrix(agents, providers, totals) {
+  const provIds = ["deepseek", "github-copilot", "openai"];
+  const table = document.getElementById("agentMatrix");
+  const thead = table.querySelector("thead tr");
+  const tbody = table.querySelector("tbody");
+
+  thead.innerHTML = "<th>Agent</th>" + provIds.map(id =>
+    `<th class="num">${PROVIDER_META[id].name}</th>`
+  ).join("");
+
+  tbody.innerHTML = "";
+
+  if (!agents || agents.length === 0) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td colspan="${provIds.length+1}" class="empty">no agent activity in this range</td>`;
+    tbody.appendChild(tr);
+  } else {
+    agents.forEach(a => {
+      const tr = document.createElement("tr");
+      let cells = `<td class="agent-name">${a.agent}</td>`;
+      provIds.forEach(pid => {
+        const d = (a.by_provider || {})[pid];
+        if (!d || !d.sessions) {
+          cells += `<td class="num empty">–</td>`;
+        } else {
+          cells += `<td class="num">
+            <span class="cell-sess">${d.sessions}s</span>
+            <span class="cell-cost">${fmtCost(d.cost)}</span>
+            <span class="cell-tok">${fmtNum(d.tokens_total)}</span>
+          </td>`;
+        }
+      });
+      tr.innerHTML = cells;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // totals row
+  const byId = Object.fromEntries((providers || []).map(p => [p.id, p]));
+  const totRow = document.createElement("tr");
+  totRow.className = "totals";
+  let totCells = `<td>TOTAL</td>`;
+  provIds.forEach(pid => {
+    const p = byId[pid];
+    if (!p || !p.sessions) {
+      totCells += `<td class="num empty">–</td>`;
+    } else {
+      totCells += `<td class="num">
+        <span class="cell-sess">${p.sessions}s</span>
+        <span class="cell-cost">${fmtCost(p.cost)}</span>
+        <span class="cell-tok">${fmtNum(p.tokens_total)}</span>
+      </td>`;
+    }
+  });
+  totRow.innerHTML = totCells;
+  tbody.appendChild(totRow);
+}
+
+function renderModels(models, totals) {
+  const tbody = document.querySelector("#modelTable tbody");
+  tbody.innerHTML = "";
+  const sorted = (models || []).slice().sort((a,b) =>
+    (b.tokens_in + b.tokens_out) - (a.tokens_in + a.tokens_out)
+  );
+
+  if (sorted.length === 0) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td colspan="7" class="empty">no model data</td>`;
+    tbody.appendChild(tr);
+  } else {
+    sorted.forEach(m => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><span class="model-prov">${m.provider}</span></td>
+        <td>${m.model}</td>
+        <td class="num">${m.sessions}</td>
+        <td class="num cell-cost">${fmtCost(m.cost)}</td>
+        <td class="num">${fmtNum(m.tokens_in)}</td>
+        <td class="num">${fmtNum(m.tokens_out)}</td>
+        <td class="num ${hitClass(m.hit_rate)}">${(m.hit_rate || 0).toFixed(1)}%</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  if (totals) {
+    const tr = document.createElement("tr");
+    tr.className = "totals";
+    tr.innerHTML = `
+      <td colspan="2">TOTAL</td>
+      <td class="num">${totals.sessions}</td>
+      <td class="num">${fmtCost(totals.cost)}</td>
+      <td class="num" colspan="2">${fmtNum(totals.tokens_total)} tok · cache ${fmtNum(totals.cache_read)}</td>
+      <td class="num ${hitClass(totals.hit_rate)}">${(totals.hit_rate || 0).toFixed(1)}%</td>
+    `;
+    tbody.appendChild(tr);
+  }
+}
+
+async function loadBoard() {
+  const range = getRange();
+  renderChips(range);
+  document.getElementById("updated").textContent = "loading…";
+  try {
+    const [boardR, balance] = await Promise.all([
+      fetch("/api/board?range=" + encodeURIComponent(range)),
+      fetchBalance()
+    ]);
+    if (!boardR.ok) throw new Error("HTTP " + boardR.status);
+    const data = await boardR.json();
+    document.getElementById("updated").textContent =
+      "updated " + (data.updated || "—") + " · range=" + (data.range || range);
+    renderProviders(data.providers || [], balance);
+    renderAgentMatrix(data.agents || [], data.providers || [], data.totals);
+    renderModels(data.models || [], data.totals);
+  } catch (e) {
+    document.getElementById("updated").textContent = "error: " + e.message;
+  }
+}
+
+loadBoard();
+setInterval(loadBoard, 60000);
+</script>
+</body>
+</html>

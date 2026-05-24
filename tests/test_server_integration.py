@@ -7,6 +7,9 @@ import urllib.request
 import urllib.error
 from pathlib import Path
 
+# Ensure package directory is importable
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
 FIXTURES = Path(__file__).parent / "fixtures"
 FIXTURE_DB = FIXTURES / "fixture.db"
 FIXTURE_JSONC = FIXTURES / "fixture_opencode.jsonc"
@@ -47,7 +50,7 @@ def test_server_runs():
         assert "deepseek" in pids, f"deepseek missing from providers: {pids}"
         assert "openai" in pids, f"openai missing from providers: {pids}"
         assert "github-copilot" in pids, f"github-copilot missing: {pids}"
-        print("  ✓ /api/board passes")
+        print("  [PASS] /api/board")
 
         # Test /api/ds
         resp = urllib.request.urlopen(f"http://127.0.0.1:{port}/api/ds", timeout=5)
@@ -59,14 +62,14 @@ def test_server_runs():
         for s in data["sessions"]:
             assert "v4" in s["model"].lower() or "flash" in s["model"].lower(), \
                 f"Non-DeepSeek model in DS panel: {s['model']}"
-        print("  ✓ /api/ds passes")
+        print("  [PASS] /api/ds")
 
         # Test static UI
         resp = urllib.request.urlopen(f"http://127.0.0.1:{port}/ds", timeout=5)
         assert resp.status == 200
         html = resp.read().decode("utf-8")
         assert "<html" in html.lower(), "/ds should return HTML"
-        print("  ✓ /ds returns HTML")
+        print("  [PASS] /ds returns HTML")
 
     finally:
         server.shutdown()
@@ -77,4 +80,4 @@ def test_server_runs():
 
 if __name__ == "__main__":
     test_server_runs()
-    print("\n✓ All server integration tests passed")
+    print("\nAll server integration tests passed")
